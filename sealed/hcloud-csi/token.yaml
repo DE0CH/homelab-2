@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: hcloud-csi-token
+  namespace: hcloud-csi
+spec:
+  encryptedData:
+    token: AgBCxKKanhIWZ4F3a/FqQaNyJApL4kSis8ZSkEthR2B3MqZd2Mekg7NDMiNJiv9zY8cW6m5rGrFHnv8E+WNxh+HNeIfGRzn+jb19+5xPP3y1EaVy/gUFT4RqI9N6Pmc1SEnBtmOgc6gj18zkzphIZVCzPPET3g29r29whGVn3XBX+Rxm/wBMnYy9fLKW8ZknIW11a4kO/R5uo1M6dDf3x8CEAfYExKnvjWlGVVKjYQTM2eyV9QV3F1Pw69uhjBeaiMU2Vtg4SEWz8VSL8KLK6iloIGd9PBvj1cYyDz1Q6LKmJJMd/URTwHJXMr4C4wUX88ConhFheV4CcQa/7kkQHPDf5eAh/Ozyz9C0yX3E6StgW3pL3M4gZeq44VqbuSaUqD2/7JDXKEOgEvdORgGWRW9CDu89wdiDJ2NETJag64Yy5y+QcxeVhQIG6ZI2C+zQH9qipEVjEov7HcZ6dhSWJOxZBeggUrN9GdjBsYWEaHP3moHQl2k0+79pMfx4nlmil8lWhujtd56MOILu9idokYyKYL9WaFkMeCw5h54oND8qDbS6gmEUz/QQ+IXMkghh0oK113XQyHgU6DpB8v12vGyJp7yXXMK6oiwLP3mMgOHji5SMZ4x6mihGs7c8ADjcxpK6tG0n/WwA+dO9MlkjYgPNf61XrBJ/j0x6lpvlhHnL9ZTLwneg9NyYJLzM0/YD+lCjs38scQuIFFLO0Xfkc0DYtBxWEtl2uqy2TMfXWMHqQop3tPXUqmdZ38uarZS+rarsKKtTqh8KTwDg21QxCSQX
+  template:
+    metadata:
+      name: hcloud-csi-token
+      namespace: hcloud-csi
+    type: Opaque
