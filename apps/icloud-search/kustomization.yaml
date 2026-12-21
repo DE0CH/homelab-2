@@ -3,4 +3,4 @@ kind: Kustomization
 resources:
   - postgres.yaml
   - app.yaml
-  - migrate-job.yaml
+  - build-hnsw-job.yaml
