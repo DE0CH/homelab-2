@@ -138,6 +138,7 @@ spec:
         app.kubernetes.io/component: node
     spec:
       
+      hostNetwork: true
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
