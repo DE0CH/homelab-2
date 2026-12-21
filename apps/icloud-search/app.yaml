@@ -1,0 +1,169 @@
+# Stateless iCloud Search Rust API + Web UI (zero PVCs, 2 replicas, zero-downtime rolling updates).
+# Protected strictly at the Cloudflare edge by Cloudflare Access ("iCloud search" on icloud.deyaochen.com);
+# NetworkPolicy admits ingress ONLY from cloudflared pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: icloud-search
+  namespace: icloud-search
+spec:
+  replicas: 2
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: icloud-search
+  template:
+    metadata:
+      labels:
+        app: icloud-search
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        jarvis4/pool: services
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: server
+          image: ghcr.io/de0ch/icloud-search:latest@sha256:d192e93d67691d63bd32d93d7965b0554309e0ed88546731c84a5425214f3a66
+          ports:
+            - name: http
+              containerPort: 8091
+          env:
+            - name: PORT
+              value: "8091"
+            - name: TMPDIR
+              value: /tmp
+            - name: DRAIN_MS
+              value: "6000"
+          envFrom:
+            - secretRef:
+                name: icloud-search-env
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8091
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8091
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+              ephemeral-storage: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+              ephemeral-storage: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: icloud-search
+  namespace: icloud-search
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: icloud-search
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: icloud-search
+  namespace: icloud-search
+spec:
+  selector:
+    app: icloud-search
+  ports:
+    - name: http
+      port: 8091
+      targetPort: 8091
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: icloud-search
+  namespace: icloud-search
+spec:
+  podSelector:
+    matchLabels:
+      app: icloud-search
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: services
+          podSelector:
+            matchLabels:
+              app: cloudflared
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: jarvis2-edge
+          podSelector:
+            matchLabels:
+              app: cloudflared
+      ports:
+        - port: 8091
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: icloud-search-pg
+      ports:
+        - port: 5432
+          protocol: TCP
+    # OpenRouter API (query embeddings + Cohere rerank)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
