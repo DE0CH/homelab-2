@@ -5,3 +5,4 @@ resources:
   - openbao
   - transcript-db
   - icloud-search
+  - lean-forge

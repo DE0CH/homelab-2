@@ -1,0 +1,8 @@
+# lean-forge namespace (strictly restricted PodSecurity; zero secrets required).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lean-forge
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

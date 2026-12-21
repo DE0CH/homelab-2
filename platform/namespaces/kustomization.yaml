@@ -4,3 +4,4 @@ resources:
   - transcript-db.yaml
   - hcloud-csi.yaml
   - icloud-search.yaml
+  - lean-forge.yaml
