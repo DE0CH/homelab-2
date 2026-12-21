@@ -5,7 +5,7 @@ useDefault = true
 # ciphertext length prefix) and exceed 650 base64 characters. Matching the full YAML line
 # narrowly allowlists valid SealedSecrets ciphertexts under sealed/ while still catching
 # any accidentally committed plaintext credentials.
-[[allowlists]]
+[allowlist]
 description = "Bitnami SealedSecrets RSA-4096 encryptedData blobs under sealed/"
 condition = "AND"
 regexTarget = "line"
