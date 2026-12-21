@@ -1,6 +1,7 @@
 # OpenBao (v2.7.4-approvals fork) — stateless self-hosted secrets manager with native Control Groups ("junior asks senior"
-# elevation + Approvals Web UI inbox), AWS KMS auto-unseal (openbao-plugin-kms-aws v0.1.1), and dynamic repo-scoped
-# GitHub App token brokering (openbao-plugin-secrets-github v0.2.0).
+# elevation + Approvals Web UI inbox), AWS KMS auto-unseal (openbao-plugin-kms-aws v0.1.1), dynamic repo-scoped
+# GitHub App token brokering (openbao-plugin-secrets-github v0.2.0), and dynamic account-scoped Cloudflare API token
+# brokering (openbao-plugin-secrets-cloudflare v0.1.0).
 # Compute is stateless (no PVCs); encrypted state lives in CNPG Postgres (jarvis4-db, database `openbao`, 2-node sync
 # replication + 30-day Barman WAL/base backups to s3://jarvis4-db-de0ch). Routine deploys/reboots auto-unseal via AWS KMS;
 # break-glass Recovery Key stays cold in Deyao's personal password manager.
@@ -26,6 +27,12 @@ data:
       command   = "openbao-plugin-secrets-github"
       version   = "v0.2.0"
       sha256sum = "c62b3e7ec3163120e8514628ea47402a9ad2b910ac58c53789b9d435ae05f914"
+    }
+
+    plugin "secret" "cloudflare" {
+      command   = "openbao-plugin-secrets-cloudflare"
+      version   = "v0.1.0"
+      sha256sum = "10cbee5664fae31eb6ff3380833b58e8be11461f1ac575393888445a98a1beec"
     }
 
     listener "tcp" {
@@ -54,7 +61,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: openbao
-          image: ghcr.io/de0ch/openbao:v2.7.4-approvals@sha256:0d1a18787d8fa38497f369c3814686006ed29b2c1052d8617b729b7b1f204b7d
+          image: ghcr.io/de0ch/openbao:v2.7.4-approvals@sha256:0eb4cef8ea6d177c832c0e7d6138d0144cbbc221f9437f1907dada6e541f6ac0
           command: ["/usr/bin/bao", "server", "-config=/etc/openbao/config.hcl", "-config=/etc/openbao-seal/seal.hcl"]
           ports: [{ name: http, containerPort: 8200 }]
           env:
@@ -102,7 +109,7 @@ spec:
   ports: [{ name: http, port: 8200, targetPort: 8200 }]
 ---
 # Only cloudflared (vault.deyaochen.com) reaches OpenBao; OpenBao reaches only DNS, jarvis4-db Postgres (:5432),
-# and public HTTPS (:443, for AWS KMS, Google OIDC discovery/JWKS, and api.github.com).
+# and public HTTPS (:443, for AWS KMS, Google OIDC discovery/JWKS, api.github.com, and api.cloudflare.com).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
