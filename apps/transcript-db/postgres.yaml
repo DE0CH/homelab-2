@@ -20,6 +20,8 @@ spec:
       secret:
         name: transcript-db-pg-owner
       dataChecksums: true
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector;
   managed:
     roles:
       - name: transcripts
@@ -57,6 +59,8 @@ spec:
     enablePodAntiAffinity: true
     podAntiAffinityType: preferred
     topologyKey: kubernetes.io/hostname
+    nodeSelector:
+      jarvis4/pool: services
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
@@ -126,6 +130,9 @@ spec:
         - podSelector:
             matchLabels:
               app: transcript-db
+        - podSelector:
+            matchLabels:
+              app: transcript-db-migrate
       ports:
         - port: 5432
     - from:

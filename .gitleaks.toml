@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# Bitnami SealedSecrets RSA-4096 ciphertexts always start with "Ag" (0x0200 = 512-byte RSA
+# ciphertext length prefix) and exceed 650 base64 characters. Matching the full YAML line
+# narrowly allowlists valid SealedSecrets ciphertexts under sealed/ while still catching
+# any accidentally committed plaintext credentials.
+[allowlist]
+description = "Bitnami SealedSecrets RSA-4096 encryptedData blobs under sealed/"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^sealed/.*\.ya?ml$''']
+regexes = ['''^\s+[A-Za-z0-9_.-]+:\s+Ag[A-Za-z0-9+/]{650,}={0,2}\s*$''']
