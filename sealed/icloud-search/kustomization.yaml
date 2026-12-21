@@ -4,3 +4,4 @@ resources:
   - pg-owner.yaml
   - app-env.yaml
   - s3.yaml
+  - migrate-box.yaml
