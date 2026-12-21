@@ -1,0 +1,24 @@
+# icloud-search namespace and fenced sealed-secrets-applier RoleBinding live in platform/
+# so they exist before the homelab-sealed Kustomization reconciles SealedSecrets.
+# CNPG Postgres pods require PodSecurity baseline (app pods themselves run restricted).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: icloud-search
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sealed-secrets-applier
+  namespace: icloud-search
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sealed-secrets-applier
+subjects:
+  - kind: ServiceAccount
+    name: sealed-secrets-applier
+    namespace: flux-system

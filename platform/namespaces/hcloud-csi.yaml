@@ -1,0 +1,23 @@
+# hcloud-csi namespace and fenced sealed-secrets-applier RoleBinding live in platform/
+# so they exist before the homelab-sealed Kustomization reconciles SealedSecrets.
+# hcloud-csi-node DaemonSet requires privileged PodSecurity to mount /dev and /var/lib/kubelet.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hcloud-csi
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sealed-secrets-applier
+  namespace: hcloud-csi
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sealed-secrets-applier
+subjects:
+  - kind: ServiceAccount
+    name: sealed-secrets-applier
+    namespace: flux-system
