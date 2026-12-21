@@ -50,8 +50,8 @@ spec:
       cpu: 100m
       memory: 512Mi
     limits:
-      cpu: "2"
-      memory: 2560Mi
+      cpu: "3"
+      memory: 4096Mi
   affinity:
     nodeSelector:
       jarvis4/pool: services

@@ -1,14 +1,14 @@
-# Temporary one-shot Job to build idx_embeddings_hnsw (halfvec(512)) + ANALYZE
-# after bulk COPY completed. Uses the already-cached CNPG Postgres 18 image for psql.
-# Removed immediately after completion.
+# Temporary one-shot Job to build idx_embeddings_hnsw (halfvec(512)) 100% in RAM
+# (maintenance_work_mem=3200MB under 4096Mi Postgres pod limit) + ANALYZE, with live
+# pg_stat_progress_create_index reporting every 30s. Removed immediately after completion.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: icloud-search-build-hnsw
+  name: icloud-search-build-hnsw-v2
   namespace: icloud-search
 spec:
-  backoffLimit: 1
-  activeDeadlineSeconds: 7200
+  backoffLimit: 2
+  activeDeadlineSeconds: 3600
   template:
     metadata:
       labels:
@@ -28,14 +28,28 @@ spec:
             - pipefail
             - -c
             - |
-              echo "build-hnsw: checking existing indexes..."
+              echo "build-hnsw-v2: waiting 45s for CNPG pod rollout to 4096Mi..."
+              sleep 45
+              until psql "$DATABASE_URL" -c "SELECT 1" >/dev/null 2>&1; do
+                echo "build-hnsw-v2: waiting for postgres..."
+                sleep 5
+              done
+              # Background progress reporter
+              (
+                while true; do
+                  sleep 30
+                  psql "$DATABASE_URL" -At -c "SELECT now()::time(0) || ' phase=' || phase || ' blocks=' || blocks_done || '/' || blocks_total || ' tuples=' || tuples_done || '/' || tuples_total FROM pg_stat_progress_create_index;" 2>/dev/null || true
+                done
+              ) &
+              MON_PID=$!
+              trap "kill $MON_PID 2>/dev/null || true" EXIT
+
               psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
               \timing on
-              SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size
-              FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname;
               SET statement_timeout = 0;
-              SET maintenance_work_mem = '1900MB';
+              SET maintenance_work_mem = '3200MB';
               SET max_parallel_maintenance_workers = 2;
+              SHOW maintenance_work_mem;
               CREATE INDEX IF NOT EXISTS idx_embeddings_hnsw
                 ON embeddings USING hnsw (vec halfvec_cosine_ops)
                 WITH (m = 16, ef_construction = 64);
@@ -43,7 +57,7 @@ spec:
               SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size
               FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname;
               SQL
-              echo "build-hnsw: COMPLETE"
+              echo "build-hnsw-v2: COMPLETE"
           envFrom:
             - secretRef:
                 name: icloud-search-env
