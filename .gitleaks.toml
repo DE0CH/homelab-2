@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# Bitnami SealedSecrets RSA-4096 ciphertexts always start with "Ag" (0x0200 = 512-byte RSA
+# ciphertext length prefix) and exceed 650 base64 characters. Narrowly allowlisting that
+# ciphertext format under sealed/ avoids generic-api-key false positives while still catching
+# any accidentally committed plaintext credentials.
+[[allowlists]]
+description = "Bitnami SealedSecrets RSA-4096 encryptedData blobs under sealed/"
+paths = ['''^sealed/.*\.ya?ml$''']
+regexes = ['''Ag[A-Za-z0-9+/]{650,}={0,2}''']
