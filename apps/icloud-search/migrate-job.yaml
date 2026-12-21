@@ -18,7 +18,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: icloud-search-migrate-v1
+  name: icloud-search-migrate-v2
   namespace: icloud-search
 spec:
   backoffLimit: 1
@@ -42,7 +42,7 @@ spec:
             - secretRef:
                 name: icloud-search-migrate-box
           command:
-            - /bin/sh
+            - /bin/bash
             - -euo
             - pipefail
             - -c
