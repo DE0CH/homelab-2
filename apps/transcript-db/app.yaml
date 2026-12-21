@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: server
-          image: ghcr.io/de0ch/transcript-db:latest@sha256:aceb869a3948358084dc3e709e8997aba38265cd2bbbee5fa8dd405725067057
+          image: ghcr.io/de0ch/transcript-db:latest@sha256:6a479762652fcfdf238dec9710124f00f88f81d1e4b9f823c852f1d3cfbf68ad
           ports:
             - name: http
               containerPort: 8090
