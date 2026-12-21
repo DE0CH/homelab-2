@@ -1,11 +1,14 @@
+# transcript-db namespace and fenced sealed-secrets-applier RoleBinding live in platform/
+# so they exist before the homelab-sealed Kustomization reconciles SealedSecrets.
+# CNPG Postgres pods require PodSecurity baseline (app pods themselves run restricted).
 apiVersion: v1
 kind: Namespace
 metadata:
   name: transcript-db
   labels:
-    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
 ---
-# Allow the fenced sealed-secrets-applier SA to reconcile SealedSecrets in this namespace only.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:

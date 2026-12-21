@@ -24,10 +24,12 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      nodeSelector:
+        jarvis4/pool: services
       terminationGracePeriodSeconds: 30
       containers:
         - name: server
-          image: ghcr.io/de0ch/transcript-db:latest
+          image: ghcr.io/de0ch/transcript-db:latest@sha256:aceb869a3948358084dc3e709e8997aba38265cd2bbbee5fa8dd405725067057
           ports:
             - name: http
               containerPort: 8090
