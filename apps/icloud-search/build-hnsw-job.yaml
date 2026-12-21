@@ -1,0 +1,65 @@
+# Temporary one-shot Job to build idx_embeddings_hnsw (halfvec(512)) + ANALYZE
+# after bulk COPY completed. Uses the already-cached CNPG Postgres 18 image for psql.
+# Removed immediately after completion.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: icloud-search-build-hnsw
+  namespace: icloud-search
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 7200
+  template:
+    metadata:
+      labels:
+        app: icloud-search-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        jarvis4/pool: services
+      containers:
+        - name: build-hnsw
+          image: ghcr.io/cloudnative-pg/postgresql:18.6-202609281634-standard-trixie@sha256:f89a40f4d74aa6e0900917eaf6299b125a6382eb02fd4ee5d46f55bcbf7e5726
+          command:
+            - /bin/bash
+            - -euo
+            - pipefail
+            - -c
+            - |
+              echo "build-hnsw: checking existing indexes..."
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+              \timing on
+              SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size
+              FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname;
+              SET statement_timeout = 0;
+              SET maintenance_work_mem = '1900MB';
+              SET max_parallel_maintenance_workers = 2;
+              CREATE INDEX IF NOT EXISTS idx_embeddings_hnsw
+                ON embeddings USING hnsw (vec halfvec_cosine_ops)
+                WITH (m = 16, ef_construction = 64);
+              ANALYZE files, chunks, embeddings, aicache, kv;
+              SELECT indexname, pg_size_pretty(pg_relation_size(indexname::regclass)) AS size
+              FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname;
+              SQL
+              echo "build-hnsw: COMPLETE"
+          envFrom:
+            - secretRef:
+                name: icloud-search-env
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
