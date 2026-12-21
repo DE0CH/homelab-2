@@ -18,7 +18,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: icloud-search-migrate-v2
+  name: icloud-search-migrate-v3
   namespace: icloud-search
 spec:
   backoffLimit: 1
@@ -47,7 +47,9 @@ spec:
             - pipefail
             - -c
             - |
+              chmod 0777 /work
               if [ -s /work/icloud-index.db ]; then
+                chmod 0666 /work/icloud-index.db
                 echo "fetch-sqlite: /work/icloud-index.db already present ($(stat -c%s /work/icloud-index.db) bytes)"
                 exit 0
               fi
@@ -61,7 +63,7 @@ spec:
                 | age -d -i /tmp/age.key \
                 | gzip -dc > /work/icloud-index.db.part
               rm -f /tmp/age.key
-              chmod 0644 /work/icloud-index.db.part
+              chmod 0666 /work/icloud-index.db.part
               mv /work/icloud-index.db.part /work/icloud-index.db
               echo "fetch-sqlite: done ($(stat -c%s /work/icloud-index.db) bytes)"
           volumeMounts:
@@ -98,7 +100,6 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
-              readOnly: true
             - name: tmp
               mountPath: /tmp
           resources:
