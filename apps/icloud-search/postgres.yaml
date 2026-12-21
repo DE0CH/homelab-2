@@ -1,0 +1,145 @@
+# Dedicated CNPG PostgreSQL 18 cluster for icloud-search (isolated from jarvis4-db / transcript-db).
+# Uses official CNPG standard-trixie image which bundles pgvector (halfvec(512) HNSW).
+# Storage is backed by a dedicated 40Gi Hetzner Cloud Volume (hcloud-volumes, reclaimPolicy: Retain)
+# so the ~12 GiB database + HNSW index never consumes node root disk.
+# prune: disabled ensures no git commit can ever accidentally drop the database or PVC.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: icloud-search-pg
+  namespace: icloud-search
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-202609281634-standard-trixie@sha256:f89a40f4d74aa6e0900917eaf6299b125a6382eb02fd4ee5d46f55bcbf7e5726
+  primaryUpdateStrategy: unsupervised
+  bootstrap:
+    initdb:
+      database: icloud
+      owner: icloud
+      secret:
+        name: icloud-search-pg-owner
+      dataChecksums: true
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS vector;
+  managed:
+    roles:
+      - name: icloud
+        ensure: present
+        login: true
+        passwordSecret:
+          name: icloud-search-pg-owner
+  postgresql:
+    parameters:
+      shared_buffers: 256MB
+      effective_cache_size: 1536MB
+      work_mem: 16MB
+      maintenance_work_mem: 512MB
+      max_connections: "80"
+      max_wal_size: 4GB
+      min_wal_size: 256MB
+      wal_compression: "on"
+      archive_timeout: 5min
+      idle_in_transaction_session_timeout: 120s
+  storage:
+    size: 40Gi
+    storageClass: hcloud-volumes
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2560Mi
+  affinity:
+    nodeSelector:
+      jarvis4/pool: services
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: icloud-search-pg-store
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: icloud-search-pg-store
+  namespace: icloud-search
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://de0ch-claude-6fdff6/icloud-search-pg-backups/
+    endpointURL: https://fsn1.your-objectstorage.com
+    s3Credentials:
+      accessKeyId:
+        name: icloud-search-s3
+        key: S3_ACCESS_KEY
+      secretAccessKey:
+        name: icloud-search-s3
+        key: S3_SECRET_KEY
+    wal:
+      compression: gzip
+      maxParallel: 2
+    data:
+      compression: gzip
+      jobs: 2
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: icloud-search-pg-daily
+  namespace: icloud-search
+spec:
+  cluster:
+    name: icloud-search-pg
+  schedule: "0 45 3 * * *"
+  immediate: true
+  backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: icloud-search-pg
+  namespace: icloud-search
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: icloud-search-pg
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: icloud-search
+        - podSelector:
+            matchLabels:
+              app: icloud-search-migrate
+      ports:
+        - port: 5432
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: icloud-search-pg
+      ports:
+        - port: 5432
+        - port: 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - port: 5432
+        - port: 8000
