@@ -1,0 +1,177 @@
+# Stateless Transcript DB Rust API + Web UI (zero PVCs, 2 replicas, zero-downtime rolling updates).
+# Protected strictly at the Cloudflare edge by Cloudflare Access ("Transcript search" on search.deyaochen.com);
+# NetworkPolicy admits ingress ONLY from cloudflared pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transcript-db
+  namespace: transcript-db
+spec:
+  replicas: 2
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: transcript-db
+  template:
+    metadata:
+      labels:
+        app: transcript-db
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: server
+          image: ghcr.io/de0ch/transcript-db:latest
+          ports:
+            - name: http
+              containerPort: 8090
+          env:
+            - name: PORT
+              value: "8090"
+            - name: TMPDIR
+              value: /tmp
+            - name: DRAIN_MS
+              value: "6000"
+            - name: S3_ENDPOINT
+              value: https://fsn1.your-objectstorage.com
+            - name: S3_REGION
+              value: fsn1
+            - name: S3_BUCKET
+              value: de0ch-claude-6fdff6
+            - name: S3_PREFIX
+              value: transcripts
+          envFrom:
+            - secretRef:
+                name: transcript-db-env
+            - secretRef:
+                name: transcript-db-s3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8090
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8090
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+              ephemeral-storage: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+              ephemeral-storage: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: transcript-db
+  namespace: transcript-db
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: transcript-db
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: transcript-db
+  namespace: transcript-db
+spec:
+  selector:
+    app: transcript-db
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: transcript-db
+  namespace: transcript-db
+spec:
+  podSelector:
+    matchLabels:
+      app: transcript-db
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: services
+          podSelector:
+            matchLabels:
+              app: cloudflared
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: jarvis2-edge
+          podSelector:
+            matchLabels:
+              app: cloudflared
+      ports:
+        - port: 8090
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: transcript-db-pg
+      ports:
+        - port: 5432
+          protocol: TCP
+    # Hetzner S3 (fsn1.your-objectstorage.com) + OpenRouter API
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
