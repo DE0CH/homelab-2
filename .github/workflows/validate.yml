@@ -1,0 +1,57 @@
+name: Validate GitOps
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Guard against raw Secrets and enforce strict SealedSecrets
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, yaml
+
+          errors = []
+          for p in sorted(pathlib.Path(".").rglob("*.y*ml")):
+              if ".github" in p.parts:
+                  continue
+              docs = list(yaml.safe_load_all(p.read_text()))
+              for doc in docs:
+                  if not isinstance(doc, dict):
+                      continue
+                  kind = doc.get("kind")
+                  if kind == "Secret":
+                      errors.append(f"{p}: raw kind: Secret is forbidden in this public repo; use SealedSecret")
+                  if "sealed" in p.parts and p.name != "kustomization.yaml":
+                      if kind != "SealedSecret":
+                          errors.append(f"{p}: sealed/ may only contain SealedSecret (found {kind})")
+                      ann = (doc.get("metadata") or {}).get("annotations") or {}
+                      if ann.get("sealedsecrets.bitnami.com/cluster-wide") == "true":
+                          errors.append(f"{p}: cluster-wide SealedSecret scope is disallowed; use strict namespace+name scope")
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print("Policy checks passed.")
+          PY
+
+      - name: Kustomize build all roots
+        run: |
+          for dir in clusters/hetzner platform apps sealed; do
+            echo "=== kustomize build $dir ==="
+            kubectl kustomize "$dir" > /dev/null
+          done
