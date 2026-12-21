@@ -130,9 +130,6 @@ spec:
         - podSelector:
             matchLabels:
               app: transcript-db
-        - podSelector:
-            matchLabels:
-              app: transcript-db-migrate
       ports:
         - port: 5432
     - from:
