@@ -44,7 +44,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: server
-          image: ghcr.io/de0ch/lean-forge:latest@sha256:9f634e6830e7833eca4f0260dd281edd16d3e7e257e1ca3ec49b8ed450ba6f7e
+          image: ghcr.io/de0ch/lean-forge:latest@sha256:242f92505690655b49103d045d164a8cfd9ece7be24fcca918a0652c56219d0c
           ports:
             - name: http
               containerPort: 3000
