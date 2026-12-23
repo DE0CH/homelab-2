@@ -4,7 +4,7 @@ metadata:
   name: homelab-2
   namespace: flux-system
 spec:
-  interval: 1m
+  interval: 30s
   url: https://github.com/DE0CH/homelab-2
   ref:
     branch: main
@@ -52,8 +52,8 @@ metadata:
   name: homelab-apps
   namespace: flux-system
 spec:
-  interval: 2m
-  retryInterval: 30s
+  interval: 30s
+  retryInterval: 15s
   timeout: 5m
   dependsOn:
     - name: homelab-platform
