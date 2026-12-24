@@ -67,6 +67,8 @@ spec:
           env:
             - name: BAO_PG_CONNECTION_URL
               valueFrom: { secretKeyRef: { name: openbao-db, key: BAO_PG_CONNECTION_URL } }
+          envFrom:
+            - secretRef: { name: openbao-apns, optional: true }
           readinessProbe:
             httpGet: { path: "/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200", port: 8200 }
             initialDelaySeconds: 3
