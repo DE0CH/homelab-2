@@ -4,3 +4,4 @@ resources:
   - hcloud-csi
   - transcript-db
   - icloud-search
+  - openbao

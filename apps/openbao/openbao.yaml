@@ -61,12 +61,14 @@ spec:
       enableServiceLinks: false
       containers:
         - name: openbao
-          image: ghcr.io/de0ch/openbao:v2.7.4-approvals@sha256:0eb4cef8ea6d177c832c0e7d6138d0144cbbc221f9437f1907dada6e541f6ac0
+          image: ghcr.io/de0ch/openbao:v2.7.4-approvals@sha256:1c5a008b40cb76568a484c355dd560de5dc39d559eaa9c5b04e84757c60e12b7
           command: ["/usr/bin/bao", "server", "-config=/etc/openbao/config.hcl", "-config=/etc/openbao-seal/seal.hcl"]
           ports: [{ name: http, containerPort: 8200 }]
           env:
             - name: BAO_PG_CONNECTION_URL
               valueFrom: { secretKeyRef: { name: openbao-db, key: BAO_PG_CONNECTION_URL } }
+          envFrom:
+            - secretRef: { name: openbao-apns, optional: true }
           readinessProbe:
             httpGet: { path: "/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200", port: 8200 }
             initialDelaySeconds: 3
