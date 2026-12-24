@@ -1,0 +1,15 @@
+# Fenced sealed-secrets-applier RoleBinding for namespace vault so homelab-sealed
+# can reconcile OpenBao SealedSecrets (e.g. openbao-apns) before homelab-apps runs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sealed-secrets-applier
+  namespace: vault
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sealed-secrets-applier
+subjects:
+  - kind: ServiceAccount
+    name: sealed-secrets-applier
+    namespace: flux-system

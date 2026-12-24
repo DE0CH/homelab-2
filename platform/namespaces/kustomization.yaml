@@ -5,3 +5,4 @@ resources:
   - hcloud-csi.yaml
   - icloud-search.yaml
   - lean-forge.yaml
+  - vault.yaml
