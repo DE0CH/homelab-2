@@ -97,7 +97,7 @@ spec:
         - name: config
           configMap: { name: openbao-config }
         - name: seal
-          secret: { secretName: openbao-kms, defaultMode: 0440 }
+          secret: { secretName: openbao-kms-seal, defaultMode: 0440 }
         - name: tmp
           emptyDir: { sizeLimit: 32Mi }
 ---

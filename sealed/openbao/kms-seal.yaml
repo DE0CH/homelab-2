@@ -1,0 +1,17 @@
+---
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: openbao-kms-seal
+  namespace: vault
+spec:
+  encryptedData:
+    seal.hcl: AgCerXVpeKOw6Sfx2MGSyujwaHJMb0W/tA1nIqJ1b6TMSovCeH2gtGgOxoU4rmg15BlZgb5ifbqCmEXTx/Fjky7irncDabNQJcW30WWCALdSTXjHAx5bUW4bDOcUetuXiWRnUVLb29aQ65RMIQHQAy9CstiYCpxnFaTI6mJLgNHZDbEMDe/fN/zhF6d9+p2R4p3gu/AXPJMoApazQ1KkmYtx0zkLoBl5rO+cGswlIHGIbvb87/8RUNo0U5msZQd7SDUIRKMl36iIHQpKxWzgtVRruhDrdWOf0rrFYNk7xoqGE5NU8GRvyohT9f4j3cldzDfcIZXB5tNH6MbB0qoFX/GxTebodLkAJJDINX5oHph0k9m1l+4xRChdbgYKK5vdNTHDWlRhP9GX1dXsbdy7DIKV2ffrnZ91XrBX+9/GhFQgc+G3hkZqizqSilZKPBV6FuvdSes4m/vXQsyf1arQ67ruzPWcQXh8zhDff2cR4wr74HPdNOsF0dYAQ9RhrDnAH671/vcut5Lsfm054Qo+eYImcZedkFggh7ur2AfuJ6a3cz14Tm9VcW1sveJaDapDA9QJpJdIAKH8Xde9SeRUSMnXF/96ikX4FoM1aTqv4518wpyIfnXTMj80bUoISfmiadDayk/ALY7eFZfzM4+Djbc0RsnXCq3KTPlnmOf8rfKbLaHSZnY1EZuml7QnOY+xsvq1/X2bdICs865fObcCJ5T9Uhnrzjwhnjcc9G2/nkv1horSfc9VuB3DI9rtGKMMbfgbcAoUWXOhRD4HS2oHT0ahPeEckZaZrxR6WV/DYtpjY6yoMUARuyqjhnhmllPqgAAMEFBRCO3lDn6Tl/15lmTXruDUZHmHDnXX/C+XOOYXFJPlpIpPZdGRNWfvg0YjPgGUYRFDmws7gw5sMPh5axqxEPoVhFyH4TflwKfH0Q0pqTZFE9/92Tl3mo+KlHX9yc6sA0vl5ZfVm/BODk+kRe1FDmalBMqLwOqR+RDrzBSRue6qmMLED5bTgJiG2UqJgcSAAU1RJlsz/sJGm0PAalMsL+/ZCBMUYP/lIPGSPohHkdmE0JHTlS7N6ZpATmXOvlivDi+20Mn3yBZk5ZFcz7LMyGKIcmKfLw==
+  template:
+    metadata:
+      creationTimestamp: null
+      name: openbao-kms-seal
+      namespace: vault
+    type: Opaque
