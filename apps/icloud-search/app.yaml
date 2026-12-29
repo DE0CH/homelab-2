@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: server
-          image: ghcr.io/de0ch/icloud-search:sha-4ff689a5df5429c91ace8293d27086b27f09a37b@sha256:1277eb9a0f3fdaa6eac420d5d0daa2d2f91123e0bc6dd0348154a8881b851cdd
+          image: ghcr.io/de0ch/icloud-search:sha-081ebf466f23607fbb12c7dff2e835d1077d3fb7@sha256:3d54012df6b1e81972388161a12560d4493d6ef790bc16a88af06dcda9584fc1
           ports:
             - name: http
               containerPort: 8091
