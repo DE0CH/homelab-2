@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: icloud-indexer
+  namespace: icloud-search
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: icloud-indexer
+  template:
+    metadata:
+      labels:
+        app: icloud-indexer
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        jarvis4/pool: services
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: indexer
+          image: ghcr.io/de0ch/icloud-search:sha-4ff689a5df5429c91ace8293d27086b27f09a37b@sha256:1277eb9a0f3fdaa6eac420d5d0daa2d2f91123e0bc6dd0348154a8881b851cdd
+          command: ["/usr/local/bin/icloud-indexer"]
+          env:
+            - name: AI_BUDGET_USD
+              value: "75.00"
+            - name: RCLONE_CONFIG
+              value: /tmp/rclone.conf
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: icloud-search-env
+                  key: DATABASE_URL
+          envFrom:
+            - secretRef:
+                name: icloud-indexer-env
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+              ephemeral-storage: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+              ephemeral-storage: 4Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 3Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: icloud-indexer
+  namespace: icloud-search
+spec:
+  podSelector:
+    matchLabels:
+      app: icloud-indexer
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: icloud-search-pg
+      ports:
+        - port: 5432
+          protocol: TCP
+    # iCloud Drive and OpenRouter
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
