@@ -124,6 +124,9 @@ spec:
         - podSelector:
             matchLabels:
               app: icloud-search
+        - podSelector:
+            matchLabels:
+              app: icloud-indexer
       ports:
         - port: 5432
     - from:
