@@ -27,7 +27,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: indexer
-          image: ghcr.io/de0ch/icloud-search:sha-75fcda6fd75d81613e6df3861bdddb7e9fac6aa6
+          image: ghcr.io/de0ch/icloud-search:sha-1ca2d8d0989390b9e80b17de76a655315427067a
           command: ["/usr/local/bin/icloud-indexer"]
           env:
             - name: AI_BUDGET_USD
