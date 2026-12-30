@@ -59,6 +59,9 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      hostAliases:
+        - ip: "10.43.0.117"
+          hostnames: ["api.push.apple.com"]
       containers:
         - name: openbao
           image: ghcr.io/de0ch/openbao:v2.7.4-approvals@sha256:1c5a008b40cb76568a484c355dd560de5dc39d559eaa9c5b04e84757c60e12b7
@@ -111,7 +114,7 @@ spec:
   ports: [{ name: http, port: 8200, targetPort: 8200 }]
 ---
 # Only cloudflared (vault.deyaochen.com) reaches OpenBao; OpenBao reaches only DNS, jarvis4-db Postgres (:5432),
-# and public HTTPS (:443, for AWS KMS, Google OIDC discovery/JWKS, api.github.com, and api.cloudflare.com).
+# the private production APNs relay, and public HTTPS (:443, for AWS KMS, Google OIDC discovery/JWKS, api.github.com, and api.cloudflare.com).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -128,6 +131,10 @@ spec:
           podSelector: { matchLabels: { app: cloudflared } }
       ports: [{ port: 8200 }]
   egress:
+    - to: [{ ipBlock: { cidr: 10.43.0.117/32 } }]
+      ports: [{ port: 443, protocol: TCP }]
+    - to: [{ ipBlock: { cidr: 10.254.254.1/32 } }, { ipBlock: { cidr: 10.254.254.5/32 } }]
+      ports: [{ port: 18443, protocol: TCP }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: jarvis4-db } }, podSelector: { matchLabels: { cnpg.io/cluster: jarvis4-db } } }]
