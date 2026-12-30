@@ -1,0 +1,50 @@
+# Pods have only IPv4. Forward the encrypted stream over native node IPv6.
+# No TLS termination, Apple credentials, or configurable destination.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: apns-production
+  namespace: jarvis4-node
+spec:
+  selector: { matchLabels: { app: apns-production } }
+  template:
+    metadata: { labels: { app: apns-production } }
+    spec:
+      hostNetwork: true
+      dnsPolicy: Default
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: apns-production
+          image: alpine/socat@sha256:c20bdf9720e300a0bf4995b28f795e45ff76ad1ad154a659e8e5f4e8e91e9ef6
+          env:
+            - name: NODE_IP
+              valueFrom: { fieldRef: { fieldPath: status.hostIP } }
+          # Bind only the private k3s0 interface address. Resolve AAAA on each dial.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              case "$NODE_IP" in 10.254.254.1|10.254.254.5) ;; *) exit 1 ;; esac
+              exec socat -T 300 "TCP4-LISTEN:18443,bind=$NODE_IP,reuseaddr,fork,max-children=64" TCP6:api.push.apple.com:443,connect-timeout=5
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+            limits: { cpu: 200m, memory: 64Mi, ephemeral-storage: 8Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: apns-production
+  namespace: jarvis4-node
+spec:
+  # Stable address for the OpenBao pod's hostAliases. Keep in sync on migration.
+  clusterIP: 10.43.0.117
+  selector: { app: apns-production }
+  ports: [{ name: tls, port: 443, targetPort: 18443, protocol: TCP }]
